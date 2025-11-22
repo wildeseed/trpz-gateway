@@ -1,0 +1,28 @@
+server:
+  port: 8082  
+
+spring:
+  application:
+    name: radio-gateway
+  cloud:
+    gateway:
+      # Налаштування CORS (щоб браузер не блокував запити)
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"   # Дозволяємо запити звідусіль (для розробки)
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+            allowedHeaders: "*"
+      
+      # Маршрутизація
+      routes:
+        - id: radio-backend-route
+          # Куди перенаправляти (ім'я сервісу з docker-compose)
+          uri: http://radio-app:8080
+          predicates:
+            # Перехоплюємо всі запити, що починаються на /api/
+            - Path=/api/**

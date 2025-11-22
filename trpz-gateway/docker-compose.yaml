@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # 1. Головний Бекенд
+  radio-app:
+    container_name: radio-backend
+    build: .
+    ports:
+      - "8080:8080"  # Внутрішній порт (можна закрити, якщо є гейтвей)
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongo:27017/radio-db
+      - SPRING_RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - mongo
+      - rabbitmq
+    networks:
+      - radio-net
+
+  # 2. API Gateway (Нове!)
+  gateway:
+    container_name: radio-gateway
+    # Важливо: тут ми припускаємо, що ти зібрав image вручну або вказуємо шлях
+    # Якщо папки поруч, можна спробувати: build: ../radio-gateway
+    # Але для простоти краще запускати цей сервіс окремо або додати Dockerfile сюди.
+    # Тимчасове рішення для лаби: просто закоментуй цей блок або видали,
+    # якщо запускаєш Gateway через IntelliJ IDEA.
+    image: radio-gateway:latest 
+    ports:
+      - "8082:8082"
+    depends_on:
+      - radio-app
+    networks:
+      - radio-net
+
+  # 3. База даних
+  mongo:
+    image: mongo:latest
+    container_name: radio-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - radio-net
+
+  # 4. Черга повідомлень
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: radio-rabbit
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - radio-net
+
+volumes:
+  mongo_data:
+
+networks:
+  radio-net:
